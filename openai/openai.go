@@ -123,7 +123,7 @@ type ChatCompletion struct {
 	Model             string         `json:"model"`
 	SystemFingerprint string         `json:"system_fingerprint"`
 	Choices           []Choice       `json:"choices"`
-	Usage             Usage          `json:"usage,omitempty"`
+	Usage             Usage          `json:"usage"`
 	DebugInfo         *api.DebugInfo `json:"_debug_info,omitempty"`
 }
 
@@ -162,7 +162,7 @@ type Completion struct {
 	Model             string                `json:"model"`
 	SystemFingerprint string                `json:"system_fingerprint"`
 	Choices           []CompleteChunkChoice `json:"choices"`
-	Usage             Usage                 `json:"usage,omitempty"`
+	Usage             Usage                 `json:"usage"`
 }
 
 type CompletionChunk struct {
@@ -207,7 +207,7 @@ type EmbeddingList struct {
 	Object string         `json:"object"`
 	Data   []Embedding    `json:"data"`
 	Model  string         `json:"model"`
-	Usage  EmbeddingUsage `json:"usage,omitempty"`
+	Usage  EmbeddingUsage `json:"usage"`
 }
 
 type EmbeddingUsage struct {
@@ -487,19 +487,14 @@ func FromChatRequest(r ChatCompletionRequest) (*api.ChatRequest, error) {
 						}
 					}
 
-					types := []string{"jpeg", "jpg", "png", "webp"}
-					valid := false
-					// support blank mime type to match api/chat taking just unadorned base64
-					if strings.HasPrefix(url, "data:;base64,") {
-						url = strings.TrimPrefix(url, "data:;base64,")
-						valid = true
-					}
-					for _, t := range types {
-						prefix := "data:image/" + t + ";base64,"
-						if strings.HasPrefix(url, prefix) {
-							url = strings.TrimPrefix(url, prefix)
-							valid = true
-							break
+					url, valid := strings.CutPrefix(url, "data:;base64,")
+					if !valid {
+						for _, t := range []string{"jpeg", "jpg", "png", "webp"} {
+							prefix := "data:image/" + t + ";base64,"
+							url, valid = strings.CutPrefix(url, prefix)
+							if valid {
+								break
+							}
 						}
 					}
 
